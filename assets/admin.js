@@ -68,42 +68,42 @@ jQuery(function ($) {
     // the current value came from a previous auto-fill (not a user choice).
     let lastAutoLocation = null;
 
-    // Set location to the home team's primary venue.
-    function applyHomeVenue() {
-      const homeId = $("#home_team_id").val();
+    // Set location: competition venue takes priority, then home team's primary venue.
+    function applyAutoLocation() {
       const currentLocation = $("#location_id").val();
-      const primaryLoc =
+      const compLoc = String(
+        $("#competition_id").find("option:selected").data("location") || "",
+      );
+      const homeId = $("#home_team_id").val();
+      const homeLoc =
         homeId && teamPrimaryLocations[homeId]
           ? String(teamPrimaryLocations[homeId])
           : "";
 
-      if (!primaryLoc) {
-        // No primary venue for this team — leave the location alone
+      const targetLoc = compLoc && compLoc !== "0" ? compLoc : homeLoc;
+
+      if (!targetLoc) {
         lastAutoLocation = null;
         return;
       }
 
-      // Only override if the location is empty, or the current value
-      // is exactly what we auto-filled last time.
+      // Only override if empty or still holding the previous auto-filled value
       if (!currentLocation || currentLocation === lastAutoLocation) {
-        $("#location_id").val(primaryLoc);
-        lastAutoLocation = primaryLoc;
+        $("#location_id").val(targetLoc);
+        lastAutoLocation = targetLoc;
       }
     }
 
-    // When the user manually picks a location, forget the auto-fill tracking
     $(document).on("change", "#location_id", function () {
-      // If the change wasn't triggered by applyHomeVenue itself, clear the
-      // auto-fill memory so future home-team changes don't override.
       if ($(this).val() !== lastAutoLocation) {
         lastAutoLocation = null;
       }
     });
 
-    $(document).on("change", "#home_team_id", applyHomeVenue);
+    $(document).on("change", "#home_team_id", applyAutoLocation);
 
-    // Run once on page load (only auto-fills if location is empty)
-    applyHomeVenue();
+    // Run once on page load
+    applyAutoLocation();
 
     // Rebuild a <select>'s options from a list of teams.
     // "My teams" (in myTeamIds) sort first, then alphabetical.
@@ -214,6 +214,8 @@ jQuery(function ($) {
       if (duration > 0) {
         $("#match_duration").val(duration);
       }
+
+      applyAutoLocation();
 
       // Preserve current team selections if still valid
       const currentHome = $("#home_team_id").val();

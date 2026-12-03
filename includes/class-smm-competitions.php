@@ -81,6 +81,7 @@ class SMM_Competitions {
                 'id'                => intval($c->id),
                 'label'             => $label,
                 'league_id'         => intval($c->league_id),
+                'location_id'       => intval($c->location_id),
                 'computed_duration' => self::compute_duration_from_row($c),
             );
         }
@@ -103,10 +104,12 @@ class SMM_Competitions {
         return $grouped;
     }
 
+    // Update add() and update() signatures to accept $location_id = 0 at the end:
     public static function add($name, $short_label = '', $season = '', $age_group = '',
                                $color = '#0d6efd', $notes = '', $league_id = 0,
                                $periods = 2, $period_minutes = 45, $break_minutes = 5,
-                               $halftime_minutes = 15, $water_break_minutes = 0) {
+                               $halftime_minutes = 15, $water_break_minutes = 0,
+                               $location_id = 0) {
         global $wpdb;
         $name = sanitize_text_field($name);
         if (empty($name)) return false;
@@ -119,6 +122,7 @@ class SMM_Competitions {
             'color'                => self::sanitize_color($color),
             'notes'                => sanitize_textarea_field($notes),
             'league_id'            => intval($league_id),
+            'location_id'          => intval($location_id),
             'periods'              => max(1, intval($periods)),
             'period_minutes'       => max(1, intval($period_minutes)),
             'break_minutes'        => max(0, intval($break_minutes)),
@@ -130,7 +134,7 @@ class SMM_Competitions {
     public static function update($id, $name, $short_label, $season, $age_group, $color, $notes,
                                   $league_id = 0, $periods = 2, $period_minutes = 45,
                                   $break_minutes = 5, $halftime_minutes = 15,
-                                  $water_break_minutes = 0) {
+                                  $water_break_minutes = 0, $location_id = 0) {
         global $wpdb;
         return $wpdb->update(
             $wpdb->prefix . 'soccer_competitions',
@@ -142,6 +146,7 @@ class SMM_Competitions {
                 'color'                => self::sanitize_color($color),
                 'notes'                => sanitize_textarea_field($notes),
                 'league_id'            => intval($league_id),
+                'location_id'          => intval($location_id),
                 'periods'              => max(1, intval($periods)),
                 'period_minutes'       => max(1, intval($period_minutes)),
                 'break_minutes'        => max(0, intval($break_minutes)),

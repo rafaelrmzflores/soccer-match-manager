@@ -35,6 +35,7 @@ class SMM_Database {
             age_group varchar(50) DEFAULT '',
             color varchar(7) DEFAULT '#0d6efd',
             league_id mediumint(9) DEFAULT 0,
+            location_id mediumint(9) DEFAULT 0,
             periods smallint DEFAULT 2,
             period_minutes smallint DEFAULT 45,
             break_minutes smallint DEFAULT 5,
@@ -44,7 +45,8 @@ class SMM_Database {
             created_at datetime DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
             UNIQUE KEY competition_name (competition_name),
-            KEY league_id (league_id)
+            KEY league_id (league_id),
+            KEY location_id (location_id)
         ) $charset_collate;";
 
         $sql_teams = "CREATE TABLE $teams (
@@ -160,6 +162,7 @@ class SMM_Database {
         $wpdb->query("UPDATE $competitions SET water_break_minutes = 0 WHERE water_break_minutes IS NULL");
         $wpdb->query("UPDATE $leagues SET logo_id = 0 WHERE logo_id IS NULL");
         $wpdb->query("UPDATE $attendance SET status = 'going' WHERE status IS NULL OR status = ''");
+        $wpdb->query("UPDATE $competitions SET location_id = 0 WHERE location_id IS NULL");
 
         // Legacy migrations
         self::migrate_legacy_competitions();

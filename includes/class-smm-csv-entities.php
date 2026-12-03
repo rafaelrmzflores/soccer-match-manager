@@ -40,13 +40,15 @@ class SMM_CSV_Entities {
     public static function export_competitions() {
         $rows = SMM_Competitions::get_all();
         return self::to_csv(
-            array('name','league','short_label','season','age_group','color',
-                  'periods','period_minutes','break_minutes','halftime_minutes','water_break_minutes','notes'),
+            array('name', 'league', 'location', 'short_label', 'season', 'age_group', 'color',
+                  'periods', 'period_minutes', 'break_minutes', 'halftime_minutes', 'water_break_minutes', 'notes'),
             array_map(function($c) {
-                $league_name = $c->league_id ? SMM_Leagues::get_name($c->league_id) : '';
+                $league_name   = $c->league_id ? SMM_Leagues::get_name($c->league_id) : '';
+                $location_name = !empty($c->location_id) ? SMM_Locations::get_name($c->location_id) : '';
                 return array(
                     $c->competition_name,
                     $league_name,
+                    $location_name,
                     $c->short_label,
                     $c->season,
                     $c->age_group,
@@ -184,6 +186,7 @@ class SMM_CSV_Entities {
         return self::import_generic($file_path, array(
             'required' => array('name'),
             'handler'  => function($row, $update_existing) {
+                global $wpdb;
                 $name = trim($row['name'] ?? '');
                 if (!$name) return 'skip';
 
@@ -196,8 +199,21 @@ class SMM_CSV_Entities {
                         $league_id = intval($l->id);
                     } else {
                         SMM_Leagues::add($league_name);
-                        global $wpdb;
                         $league_id = intval($wpdb->insert_id);
+                    }
+                }
+
+                // Look up default venue/location by name (find-or-create)
+                $has_location_col = array_key_exists('location', $row);
+                $location_id = 0;
+                $location_name = trim($row['location'] ?? '');
+                if ($location_name) {
+                    $loc = self::find_location($location_name);
+                    if ($loc) {
+                        $location_id = intval($loc->id);
+                    } else {
+                        SMM_Locations::add($location_name, '', null, null, 30);
+                        $location_id = intval($wpdb->insert_id);
                     }
                 }
 
@@ -210,6 +226,12 @@ class SMM_CSV_Entities {
                 $existing = SMM_Competitions::get_by_name($name);
                 if ($existing) {
                     if (!$update_existing) return 'skip';
+
+                    // Keep existing location_id if importing a legacy CSV without a location column
+                    $final_location_id = $has_location_col
+                        ? $location_id
+                        : intval($existing->location_id ?? 0);
+
                     SMM_Competitions::update(
                         $existing->id, $name,
                         $row['short_label'] ?? '',
@@ -218,7 +240,8 @@ class SMM_CSV_Entities {
                         $row['color'] ?? '#0d6efd',
                         $row['notes'] ?? '',
                         $league_id,
-                        $periods, $period_min, $break_min, $half_min, $water_min
+                        $periods, $period_min, $break_min, $half_min, $water_min,
+                        $final_location_id
                     );
                     return 'updated';
                 }
@@ -231,7 +254,8 @@ class SMM_CSV_Entities {
                     $row['color'] ?? '#0d6efd',
                     $row['notes'] ?? '',
                     $league_id,
-                    $periods, $period_min, $break_min, $half_min, $water_min
+                    $periods, $period_min, $break_min, $half_min, $water_min,
+                    $location_id
                 );
                 return 'added';
             },

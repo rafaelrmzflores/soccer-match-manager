@@ -214,7 +214,8 @@ class SMM_Admin {
                 intval($_POST['period_minutes'] ?? 45),
                 intval($_POST['break_minutes'] ?? 0),
                 intval($_POST['halftime_minutes'] ?? 10),
-                0
+                0,
+                intval($_POST['location_id'] ?? 0)
             );
             wp_redirect(admin_url('admin.php?page=smm-competitions&message=competition_added'));
             exit;
@@ -233,7 +234,8 @@ class SMM_Admin {
                 intval($_POST['period_minutes'] ?? 45),
                 intval($_POST['break_minutes'] ?? 0),
                 intval($_POST['halftime_minutes'] ?? 10),
-                0
+                0,
+                intval($_POST['location_id'] ?? 0)
             );
             wp_redirect(admin_url('admin.php?page=smm-competitions&message=competition_updated'));
             exit;
@@ -934,6 +936,7 @@ class SMM_Admin {
                                             <option value="<?php echo intval($item['id']); ?>"
                                                     data-duration="<?php echo intval($item['computed_duration']); ?>"
                                                     data-league="<?php echo intval($item['league_id']); ?>"
+                                                    data-location="<?php echo intval($item['location_id']); ?>"
                                                 <?php selected($current_comp, $item['id']); ?>>
                                                 <?php echo esc_html($item['label']); ?>
                                             </option>
@@ -1311,6 +1314,7 @@ class SMM_Admin {
        ============================================================ */
 
     public function competitions_page() {
+        $locations = SMM_Locations::get_all();
         $competitions = SMM_Competitions::get_all();
         $leagues = SMM_Leagues::get_all();
         $edit = isset($_GET['edit']) ? SMM_Competitions::get(intval($_GET['edit'])) : null;
@@ -1366,6 +1370,23 @@ class SMM_Admin {
                                     </select>
                                     <p class="description">
                                         Leave empty for tournaments and cups with teams from multiple leagues.
+                                    </p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th><label for="comp_location_id">Default Venue</label></th>
+                                <td>
+                                    <select name="location_id" id="comp_location_id">
+                                        <option value="0">— None (use home team's venue) —</option>
+                                        <?php foreach ($locations as $loc): ?>
+                                            <option value="<?php echo $loc->id; ?>"
+                                                <?php selected($edit ? intval($edit->location_id) : 0, $loc->id); ?>>
+                                                <?php echo esc_html($loc->location_name); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <p class="description">
+                                        Ideal for tournaments played at a single complex. Auto-fills the match location and overrides the home team's venue.
                                     </p>
                                 </td>
                             </tr>
@@ -2051,7 +2072,7 @@ class SMM_Admin {
                 $exports = array(
                     'leagues'      => array('Leagues', 'name, season, age_group, color, notes'),
                     'locations'    => array('Locations', 'name, address, latitude, longitude, travel_buffer_minutes'),
-                    'competitions' => array('Competitions', 'name, league, short_label, season, age_group, color, periods, period_minutes, break_minutes, halftime_minutes, water_break_minutes, notes'),
+                    'competitions' => array('Competitions', 'name, league, location, short_label, season, age_group, color, periods, period_minutes, break_minutes, halftime_minutes, water_break_minutes, notes'),
                     'teams'        => array('Teams', 'name, league, default_duration, is_placeholder, venues (*primary|other)'),
                     'players'      => array('Players', 'name, email, team, availability, is_active'),
                     'matches'      => array('Matches', 'date, time, duration, home_team, away_team, location, status, competition, round, notes'),
