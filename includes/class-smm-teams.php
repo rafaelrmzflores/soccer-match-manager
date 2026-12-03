@@ -1,10 +1,11 @@
 <?php
 class SMM_Teams {
 
-    public static function get_all() {
+    public static function get_all($include_placeholders = true) {
         global $wpdb;
+        $where = $include_placeholders ? '' : 'WHERE is_placeholder = 0';
         return $wpdb->get_results(
-            "SELECT * FROM {$wpdb->prefix}soccer_teams ORDER BY team_name ASC"
+            "SELECT * FROM {$wpdb->prefix}soccer_teams $where ORDER BY is_placeholder ASC, team_name ASC"
         );
     }
 
@@ -21,16 +22,16 @@ class SMM_Teams {
     }
 
     /**
-     * Get teams that belong to a given league.
+     * Get teams that belong to a given league, plus any placeholder teams.
      */
     public static function get_by_league($league_id) {
         global $wpdb;
         $league_id = intval($league_id);
-        if (!$league_id) return self::get_all();
+        if (!$league_id) return self::get_all(true);
         return $wpdb->get_results($wpdb->prepare(
             "SELECT * FROM {$wpdb->prefix}soccer_teams
-             WHERE league_id = %d
-             ORDER BY team_name ASC",
+             WHERE league_id = %d OR is_placeholder = 1
+             ORDER BY is_placeholder ASC, team_name ASC",
             $league_id
         ));
     }
@@ -51,7 +52,7 @@ class SMM_Teams {
         return $out;
     }
 
-    public static function add($name, $logo_id = 0, $default_duration = null, $league_id = 0) {
+    public static function add($name, $logo_id = 0, $default_duration = null, $league_id = 0, $is_placeholder = 0) {
         global $wpdb;
         $name = sanitize_text_field($name);
         if (empty($name)) return false;
@@ -61,10 +62,11 @@ class SMM_Teams {
             'default_duration' => ($default_duration !== null && $default_duration !== '')
                                     ? intval($default_duration) : null,
             'league_id'        => intval($league_id),
+            'is_placeholder'   => !empty($is_placeholder) ? 1 : 0,
         ));
     }
 
-    public static function update($id, $name, $logo_id, $default_duration = null, $league_id = 0) {
+    public static function update($id, $name, $logo_id, $default_duration = null, $league_id = 0, $is_placeholder = 0) {
         global $wpdb;
         return $wpdb->update(
             $wpdb->prefix . 'soccer_teams',
@@ -74,6 +76,7 @@ class SMM_Teams {
                 'default_duration' => ($default_duration !== null && $default_duration !== '')
                                         ? intval($default_duration) : null,
                 'league_id'        => intval($league_id),
+                'is_placeholder'   => !empty($is_placeholder) ? 1 : 0,
             ),
             array('id' => intval($id))
         );

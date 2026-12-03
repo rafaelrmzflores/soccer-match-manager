@@ -109,8 +109,10 @@ class SMM_Shortcode {
             'away_team'     => $away_team,
             'loc'           => $loc,
             'comp'          => $comp,
-            'home_name'     => $home_team ? $home_team->team_name : $m->home_team,
-            'away_name'     => $away_team ? $away_team->team_name : $m->away_team,
+            'home_name'           => $home_team ? $home_team->team_name : $m->home_team,
+            'away_name'           => $away_team ? $away_team->team_name : $m->away_team,
+            'home_is_placeholder' => ($home_team && !empty($home_team->is_placeholder)),
+            'away_is_placeholder' => ($away_team && !empty($away_team->is_placeholder)),
             'loc_name'      => $loc ? $loc->location_name : $m->location,
             'attendance'    => $show_players ? SMM_Database::get_attendance($m->id) : array(),
             'is_canceled'   => $m->status === 'canceled',
@@ -170,17 +172,21 @@ class SMM_Shortcode {
                         <div class="smm-match__body">
                             <div class="smm-match__teams">
                                 <span class="smm-team">
-                                    <?php if ($r['home_team']): ?>
+                                    <?php if ($r['home_team'] && !$r['home_is_placeholder']): ?>
                                         <?php echo SMM_Teams::get_logo_html($r['home_team'], array(32,32), 'smm-team__logo'); ?>
                                     <?php endif; ?>
-                                    <span class="smm-team__name"><?php echo esc_html($r['home_name']); ?></span>
+                                    <span class="smm-team__name<?php echo $r['home_is_placeholder'] ? ' smm-tbd' : ''; ?>">
+                                        <?php echo esc_html($r['home_name']); ?>
+                                    </span>
                                 </span>
                                 <span class="smm-vs">vs</span>
                                 <span class="smm-team">
-                                    <?php if ($r['away_team']): ?>
+                                    <?php if ($r['away_team'] && !$r['away_is_placeholder']): ?>
                                         <?php echo SMM_Teams::get_logo_html($r['away_team'], array(32,32), 'smm-team__logo'); ?>
                                     <?php endif; ?>
-                                    <span class="smm-team__name"><?php echo esc_html($r['away_name']); ?></span>
+                                    <span class="smm-team__name<?php echo $r['away_is_placeholder'] ? ' smm-tbd' : ''; ?>">
+                                        <?php echo esc_html($r['away_name']); ?>
+                                    </span>
                                 </span>
                             </div>
 
@@ -295,15 +301,21 @@ class SMM_Shortcode {
                         </span>
 
                         <span class="smm-compact-row__match">
-                            <?php if ($r['home_team']): ?>
+                            <?php if ($r['home_team'] && !$r['home_is_placeholder']): ?>
                                 <?php echo SMM_Teams::get_logo_html($r['home_team'], array(18,18), 'smm-compact-logo'); ?>
                             <?php endif; ?>
-                            <span class="smm-compact-row__team"><?php echo esc_html($r['home_name']); ?></span>
+                            <span class="smm-compact-row__team<?php echo $r['home_is_placeholder'] ? ' smm-tbd' : ''; ?>">
+                                <?php echo esc_html($r['home_name']); ?>
+                            </span>
+
                             <span class="smm-compact-row__vs">vs</span>
-                            <?php if ($r['away_team']): ?>
+
+                            <?php if ($r['away_team'] && !$r['away_is_placeholder']): ?>
                                 <?php echo SMM_Teams::get_logo_html($r['away_team'], array(18,18), 'smm-compact-logo'); ?>
                             <?php endif; ?>
-                            <span class="smm-compact-row__team"><?php echo esc_html($r['away_name']); ?></span>
+                            <span class="smm-compact-row__team<?php echo $r['away_is_placeholder'] ? ' smm-tbd' : ''; ?>">
+                                <?php echo esc_html($r['away_name']); ?>
+                            </span>
                         </span>
 
                         <span class="smm-compact-row__meta">
@@ -348,17 +360,21 @@ class SMM_Shortcode {
                 <article class="<?php echo esc_attr(implode(' ', $classes)); ?>">
                     <div class="smm-list-item__teams">
                         <div class="smm-list-item__team smm-list-item__team--home">
-                            <?php if ($r['home_team']): ?>
+                            <?php if ($r['home_team'] && !$r['home_is_placeholder']): ?>
                                 <?php echo SMM_Teams::get_logo_html($r['home_team'], array(48,48), 'smm-list-logo'); ?>
                             <?php endif; ?>
-                            <span class="smm-list-item__name"><?php echo esc_html($r['home_name']); ?></span>
+                            <span class="smm-list-item__name<?php echo $r['home_is_placeholder'] ? ' smm-tbd' : ''; ?>">
+                                <?php echo esc_html($r['home_name']); ?>
+                            </span>
                         </div>
                         <div class="smm-list-item__vs">vs</div>
                         <div class="smm-list-item__team smm-list-item__team--away">
-                            <?php if ($r['away_team']): ?>
+                            <?php if ($r['away_team'] && !$r['away_is_placeholder']): ?>
                                 <?php echo SMM_Teams::get_logo_html($r['away_team'], array(48,48), 'smm-list-logo'); ?>
                             <?php endif; ?>
-                            <span class="smm-list-item__name"><?php echo esc_html($r['away_name']); ?></span>
+                            <span class="smm-list-item__name<?php echo $r['away_is_placeholder'] ? ' smm-tbd' : ''; ?>">
+                                <?php echo esc_html($r['away_name']); ?>
+                            </span>
                         </div>
                     </div>
 
@@ -733,7 +749,8 @@ class SMM_Shortcode {
        ============================================================ */
 
     public function display_teams($atts) {
-        $teams = SMM_Teams::get_all();
+        // $teams = SMM_Teams::get_all();
+        $teams = SMM_Teams::get_all(false);
         if (empty($teams)) return '<p>No teams added yet.</p>';
         ob_start();
         ?>

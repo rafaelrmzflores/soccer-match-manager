@@ -73,6 +73,7 @@ class SMM_Admin {
                 'id'       => intval($t->id),
                 'name'     => $t->team_name,
                 'league_id'=> intval($t->league_id),
+                'is_placeholder' => !empty($t->is_placeholder) ? 1 : 0,
             );
         }
 
@@ -251,7 +252,8 @@ class SMM_Admin {
                 $_POST['team_name'] ?? '',
                 intval($_POST['team_logo_id'] ?? 0),
                 $_POST['default_duration'] ?? null,
-                intval($_POST['team_league_id'] ?? 0)
+                intval($_POST['team_league_id'] ?? 0),
+                !empty($_POST['is_placeholder']) ? 1 : 0
             );
             global $wpdb;
             $new_team_id = intval($wpdb->insert_id);
@@ -268,7 +270,8 @@ class SMM_Admin {
                 $_POST['team_name'] ?? '',
                 intval($_POST['team_logo_id'] ?? 0),
                 $_POST['default_duration'] ?? null,
-                intval($_POST['team_league_id'] ?? 0)
+                intval($_POST['team_league_id'] ?? 0),
+                !empty($_POST['is_placeholder']) ? 1 : 0
             );
             SMM_Teams::set_venues($team_id, $this->parse_venue_rows());
             wp_redirect(admin_url('admin.php?page=smm-teams&message=team_updated'));
@@ -782,12 +785,20 @@ class SMM_Admin {
                                 <?php endif; ?>
                             </td>
                             <td class="smm-team-cell">
-                                <?php echo $home_team ? SMM_Teams::get_logo_html($home_team, array(24,24)) : ''; ?>
-                                <?php echo esc_html($home_name); ?>
+                                <?php if ($home_team && !empty($home_team->is_placeholder)): ?>
+                                    <span class="smm-tbd"><?php echo esc_html($home_name); ?></span>
+                                <?php else: ?>
+                                    <?php echo $home_team ? SMM_Teams::get_logo_html($home_team, array(24,24)) : ''; ?>
+                                    <?php echo esc_html($home_name); ?>
+                                <?php endif; ?>
                             </td>
                             <td class="smm-team-cell">
-                                <?php echo $away_team ? SMM_Teams::get_logo_html($away_team, array(24,24)) : ''; ?>
-                                <?php echo esc_html($away_name); ?>
+                                <?php if ($away_team && !empty($away_team->is_placeholder)): ?>
+                                    <span class="smm-tbd"><?php echo esc_html($away_name); ?></span>
+                                <?php else: ?>
+                                    <?php echo $away_team ? SMM_Teams::get_logo_html($away_team, array(24,24)) : ''; ?>
+                                    <?php echo esc_html($away_name); ?>
+                                <?php endif; ?>
                             </td>
                             <td><?php echo esc_html($m->round); ?></td>
                             <td><?php echo esc_html($loc ? $loc->location_name : $m->location); ?></td>
@@ -1540,6 +1551,19 @@ class SMM_Admin {
 
                         <table class="form-table">
                             <tr>
+                                <th>Placeholder</th>
+                                <td>
+                                    <label>
+                                        <input type="checkbox" name="is_placeholder" value="1"
+                                            <?php checked($edit_team && !empty($edit_team->is_placeholder)); ?>>
+                                        Placeholder / TBD team (for unreleased tournament schedules)
+                                    </label>
+                                    <p class="description">
+                                        Always selectable across all leagues and hidden from player rosters.
+                                    </p>
+                                </td>
+                            </tr>
+                            <tr>
                                 <th><label for="team_name">Team Name</label></th>
                                 <td><input type="text" name="team_name" id="team_name" required
                                            value="<?php echo $edit_team ? esc_attr($edit_team->team_name) : ''; ?>"></td>
@@ -1745,7 +1769,10 @@ class SMM_Admin {
 
     public function players_page() {
         $players = SMM_Players::get_all();
-        $teams = SMM_Teams::get_all();
+        // To filter out placeholder teams for the dropdown
+        $teams = array_filter(SMM_Teams::get_all(), function($t) {
+            return empty($t->is_placeholder);
+        });
         $edit_player = isset($_GET['edit']) ? SMM_Players::get(intval($_GET['edit'])) : null;
         $availabilities = SMM_Helpers::availabilities();
         ?>
@@ -2025,7 +2052,7 @@ class SMM_Admin {
                     'leagues'      => array('Leagues', 'name, season, age_group, color, notes'),
                     'locations'    => array('Locations', 'name, address, latitude, longitude, travel_buffer_minutes'),
                     'competitions' => array('Competitions', 'name, league, short_label, season, age_group, color, periods, period_minutes, break_minutes, halftime_minutes, water_break_minutes, notes'),
-                    'teams'        => array('Teams', 'name, league, default_duration, venues (*primary|other)'),
+                    'teams'        => array('Teams', 'name, league, default_duration, is_placeholder, venues (*primary|other)'),
                     'players'      => array('Players', 'name, email, team, availability, is_active'),
                     'matches'      => array('Matches', 'date, time, duration, home_team, away_team, location, status, competition, round, notes'),
                 );

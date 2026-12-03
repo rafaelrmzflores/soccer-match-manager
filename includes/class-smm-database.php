@@ -53,10 +53,12 @@ class SMM_Database {
             team_logo_id bigint(20) DEFAULT 0,
             default_duration smallint DEFAULT NULL,
             league_id mediumint(9) DEFAULT 0,
+            is_placeholder tinyint(1) NOT NULL DEFAULT 0,
             created_at datetime DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
             UNIQUE KEY team_name (team_name),
-            KEY league_id (league_id)
+            KEY league_id (league_id),
+            KEY is_placeholder (is_placeholder)
         ) $charset_collate;";
 
         $sql_players = "CREATE TABLE $players (
@@ -161,6 +163,7 @@ class SMM_Database {
 
         // Legacy migrations
         self::migrate_legacy_competitions();
+        self::seed_default_placeholder_team();
     }
 
     /**
@@ -225,6 +228,31 @@ class SMM_Database {
                     array('%s')
                 );
             }
+        }
+    }
+
+    private static function seed_default_placeholder_team() {
+        global $wpdb;
+        $table = $wpdb->prefix . 'soccer_teams';
+
+        $exists = $wpdb->get_var(
+            "SELECT id FROM $table WHERE is_placeholder = 1 LIMIT 1"
+        );
+        if ($exists) return;
+
+        // If a team named 'TBD' already exists, mark it as a placeholder; otherwise insert it.
+        $tbd_id = $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM $table WHERE team_name = %s", 'TBD'
+        ));
+
+        if ($tbd_id) {
+            $wpdb->update($table, array('is_placeholder' => 1), array('id' => intval($tbd_id)));
+        } else {
+            $wpdb->insert($table, array(
+                'team_name'      => 'TBD',
+                'is_placeholder' => 1,
+                'league_id'      => 0,
+            ));
         }
     }
 

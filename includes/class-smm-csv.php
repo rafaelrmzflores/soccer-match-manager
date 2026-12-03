@@ -49,8 +49,8 @@ class SMM_CSV {
 
             $date = self::normalize_date($data['date'] ?? '');
             $time = self::normalize_time($data['time'] ?? ''); // may be null
-            $home = trim($data['home_team'] ?? '');
-            $away = trim($data['away_team'] ?? '');
+            $home = trim($data['home_team'] ?? '') ?: 'TBD';
+            $away = trim($data['away_team'] ?? '') ?: 'TBD';
             $loc  = trim($data['location'] ?? '');
 
             if (!$date || !$home || !$away || !$loc) {

@@ -109,17 +109,31 @@ jQuery(function ($) {
     // "My teams" (in myTeamIds) sort first, then alphabetical.
     function buildTeamOptions(teams, selectedId) {
       const $select = $("<select></select>");
-      const sorted = teams.slice().sort(function (a, b) {
+      const regular = [];
+      const placeholders = [];
+
+      teams.forEach(function (t) {
+        if (parseInt(t.is_placeholder, 10) === 1) {
+          placeholders.push(t);
+        } else {
+          regular.push(t);
+        }
+      });
+
+      regular.sort(function (a, b) {
         const aMine = myTeamIds.indexOf(String(a.id)) !== -1;
         const bMine = myTeamIds.indexOf(String(b.id)) !== -1;
         if (aMine !== bMine) return aMine ? -1 : 1;
         return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
       });
 
-      const $blank = $('<option value="">— Select —</option>');
-      $select.append($blank);
+      placeholders.sort(function (a, b) {
+        return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+      });
 
-      sorted.forEach(function (t) {
+      $select.append('<option value="">— Select —</option>');
+
+      regular.forEach(function (t) {
         const mine = myTeamIds.indexOf(String(t.id)) !== -1;
         const $opt = $("<option></option>")
           .attr("value", t.id)
@@ -129,6 +143,21 @@ jQuery(function ($) {
         if (String(selectedId) === String(t.id)) $opt.prop("selected", true);
         $select.append($opt);
       });
+
+      if (placeholders.length) {
+        const $group = $('<optgroup label="Placeholders"></optgroup>');
+        placeholders.forEach(function (t) {
+          const $opt = $("<option></option>")
+            .attr("value", t.id)
+            .attr("data-league", 0)
+            .attr("data-my-team", "0")
+            .attr("data-placeholder", "1")
+            .text(t.name);
+          if (String(selectedId) === String(t.id)) $opt.prop("selected", true);
+          $group.append($opt);
+        });
+        $select.append($group);
+      }
 
       return $select.children();
     }

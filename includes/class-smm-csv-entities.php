@@ -65,7 +65,7 @@ class SMM_CSV_Entities {
     public static function export_teams() {
         $rows = SMM_Teams::get_all();
         return self::to_csv(
-            array('name','league','default_duration','venues'),
+            array('name', 'league', 'default_duration', 'is_placeholder', 'venues'),
             array_map(function($t) {
                 $league_name = $t->league_id ? SMM_Leagues::get_name($t->league_id) : '';
 
@@ -81,6 +81,7 @@ class SMM_CSV_Entities {
                     $t->team_name,
                     $league_name,
                     $t->default_duration,
+                    !empty($t->is_placeholder) ? 1 : 0,
                     $venues_str,
                 );
             }, $rows)
@@ -267,14 +268,36 @@ class SMM_CSV_Entities {
                     ? intval($row['default_duration']) : null;
                 if ($duration !== null && $duration <= 0) $duration = null;
 
+                // Parse is_placeholder (supports 1, true, yes)
+                $has_placeholder_col = array_key_exists('is_placeholder', $row)
+                    && trim((string) $row['is_placeholder']) !== '';
+                $is_placeholder = 0;
+                if ($has_placeholder_col) {
+                    $val = strtolower(trim((string) $row['is_placeholder']));
+                    $is_placeholder = in_array($val, array('1', 'true', 'yes'), true) ? 1 : 0;
+                }
+
                 $team_id = 0;
                 if ($existing_id) {
                     if (!$update_existing) return 'skip';
                     $existing = SMM_Teams::get($existing_id);
-                    SMM_Teams::update($existing_id, $name, $existing->team_logo_id, $duration, $league_id);
+
+                    // If importing a legacy CSV without the is_placeholder column, keep existing value
+                    $final_placeholder = $has_placeholder_col
+                        ? $is_placeholder
+                        : (!empty($existing->is_placeholder) ? 1 : 0);
+
+                    SMM_Teams::update(
+                        $existing_id,
+                        $name,
+                        $existing->team_logo_id,
+                        $duration,
+                        $league_id,
+                        $final_placeholder
+                    );
                     $team_id = intval($existing_id);
                 } else {
-                    SMM_Teams::add($name, 0, $duration, $league_id);
+                    SMM_Teams::add($name, 0, $duration, $league_id, $is_placeholder);
                     $team_id = intval($wpdb->insert_id);
                 }
 
